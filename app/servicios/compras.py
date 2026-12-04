@@ -154,7 +154,7 @@ def emitir_documentos(orden_id):
     tokens = {}
     detalles = db.execute(
         "SELECT d.*, b.titulo, b.genero, b.bpm, b.tonalidad, t.nombre, t.archivos, "
-        "t.limite_reproducciones, t.monetizacion FROM detalle_orden d "
+        "t.limite_reproducciones, t.monetizacion, t.plataformas FROM detalle_orden d "
         "JOIN beats b ON b.id = d.beat_id JOIN tipos_licencia t ON t.codigo = d.tipo "
         "WHERE d.orden_id = ?", (orden_id,),
     ).fetchall()
@@ -184,11 +184,20 @@ def _notificar_venta(orden_id, tokens):
         "SELECT o.*, u.nombre, u.email FROM ordenes o JOIN usuarios u ON u.id = o.usuario_id WHERE o.id = ?",
         (orden_id,),
     ).fetchone()
-    lineas, lineas_productor = [], []
+    lineas, lineas_productor, adjuntos = [], [], []
+    almacenamiento = obtener_almacenamiento()
     for detalle in db.execute(
-        "SELECT d.id, d.precio, b.titulo, t.nombre FROM detalle_orden d JOIN beats b ON b.id = d.beat_id "
-        "JOIN tipos_licencia t ON t.codigo = d.tipo WHERE d.orden_id = ?", (orden_id,),
+        "SELECT d.id, d.precio, d.contrato_archivo, d.contrato_codigo, b.titulo, t.nombre FROM detalle_orden d "
+        "JOIN beats b ON b.id = d.beat_id JOIN tipos_licencia t ON t.codigo = d.tipo WHERE d.orden_id = ?",
+        (orden_id,),
     ):
+        # Corrección DEF-08 (HU05): el comprobante adjunta el contrato PDF de cada licencia
+        if detalle["contrato_archivo"]:
+            try:
+                adjuntos.append((f"contrato_{detalle['contrato_codigo']}.pdf",
+                                 almacenamiento.ruta(detalle["contrato_archivo"]).read_bytes(), "application/pdf"))
+            except OSError:  # sin adjunto el correo igual sale; el contrato queda en "Mis compras"
+                current_app.logger.exception("No se pudo adjuntar el contrato del detalle %s", detalle["id"])
         linea = f" - {detalle['titulo']} (licencia {detalle['nombre']}): {clp(detalle['precio'])}"
         lineas_productor.append(linea)  # el productor no recibe los enlaces del artista
         if detalle["id"] in tokens:
@@ -200,7 +209,9 @@ def _notificar_venta(orden_id, tokens):
         orden["email"], f"Comprobante de tu compra N.° {orden_id} en BeatStore",
         f"Hola {orden['nombre']}:\n\nTu pago fue aprobado (código de autorización "
         f"{orden['codigo_autorizacion']}).\n\n{detalle_txt}\n\nTotal pagado: {clp(orden['total'])}\n\n"
-        "Cada enlace vence en 7 días o tras 5 descargas. También puedes descargar desde 'Mis compras'.",
+        "Adjuntamos el contrato de cada licencia en PDF. Cada enlace vence en 7 días o tras 5 descargas. "
+        "También puedes descargar desde 'Mis compras'.",
+        adjuntos,
     )
     enviar_seguro(
         current_app.config["CORREO_PRODUCTOR"], f"Nueva venta N.° {orden_id}",

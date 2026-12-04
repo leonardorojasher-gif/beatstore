@@ -21,8 +21,20 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Instalar dependencias
         run: pip install -r requirements.txt -r requirements-dev.txt
-      - name: Pruebas automatizadas
-        run: pytest -q
+      - name: Pruebas unitarias, de integración, de seguridad y de regresión
+        run: pytest -q --junitxml=reporte-pytest.xml
+      - name: Fuzzing de seguridad (OWASP A10)
+        run: python pruebas/fuzzing.py ci
+      - name: Pruebas de aceptación (HU01 a HU08)
+        run: python pruebas/aceptacion.py ci
+      - name: Guardar reportes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reportes-de-pruebas
+          path: |
+            reporte-pytest.xml
+            pruebas/resultados/
       - name: Auditoría de dependencias (OWASP A03)
         run: |
           pip install pip-audit

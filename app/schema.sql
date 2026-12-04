@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS tipos_licencia (
     archivos                TEXT NOT NULL,
     limite_reproducciones   TEXT NOT NULL,
     monetizacion            TEXT NOT NULL,
+    plataformas             TEXT NOT NULL DEFAULT '',
     es_exclusiva            INTEGER NOT NULL DEFAULT 0,
     orden                   INTEGER NOT NULL
 );
@@ -98,7 +99,8 @@ CREATE TABLE IF NOT EXISTS correos (
     fecha         TEXT NOT NULL,
     destinatario  TEXT NOT NULL,
     asunto        TEXT NOT NULL,
-    cuerpo        TEXT NOT NULL
+    cuerpo        TEXT NOT NULL,
+    adjuntos      TEXT
 );
 
 -- Transacciones de la pasarela de pagos simulada (representa al sistema externo)
@@ -116,8 +118,11 @@ CREATE INDEX IF NOT EXISTS idx_beats_estado ON beats(estado);
 CREATE INDEX IF NOT EXISTS idx_ordenes_usuario ON ordenes(usuario_id);
 CREATE INDEX IF NOT EXISTS idx_auditoria_fecha ON auditoria(fecha);
 
-INSERT OR IGNORE INTO tipos_licencia VALUES
- ('BASICA',    'Básica',    'MP3 sin tag',                         '50.000 reproducciones',  'No monetiza en YouTube', 0, 1),
- ('PREMIUM',   'Premium',   'WAV sin tag',                         '500.000 reproducciones', 'Monetiza en YouTube',    0, 2),
- ('STEMS',     'Stems',     'WAV y pistas separadas (stems)',      'Ilimitadas',             'Monetiza en YouTube',    0, 3),
- ('EXCLUSIVA', 'Exclusiva', 'WAV, stems y derechos exclusivos',    'Ilimitadas',             'Monetiza en YouTube',    1, 4);
+-- Corrección DEF-03/DEF-04: índices para catálogo, reportes e historial con alto volumen de datos
+CREATE INDEX IF NOT EXISTS idx_beats_listado ON beats(estado, creado_en, id);
+CREATE INDEX IF NOT EXISTS idx_beats_genero_bpm ON beats(estado, genero, bpm);
+CREATE INDEX IF NOT EXISTS idx_licencias_activas ON licencias_beat(beat_id, activa, precio);
+CREATE INDEX IF NOT EXISTS idx_ordenes_estado_fecha ON ordenes(estado, pagada_en);
+CREATE INDEX IF NOT EXISTS idx_detalle_orden ON detalle_orden(orden_id);
+CREATE INDEX IF NOT EXISTS idx_detalle_beat ON detalle_orden(beat_id);
+CREATE INDEX IF NOT EXISTS idx_enlaces_detalle ON enlaces_descarga(detalle_id);

@@ -20,20 +20,20 @@ def _beat_visible(beat_id):
 
 @bp.get("/")
 def catalogo():
-    beats, filtros = buscar_beats(request.args)
+    beats, filtros, paginacion = buscar_beats(request.args)
     return render_template(
-        "catalogo.html", beats=beats, filtros=filtros,
+        "catalogo.html", beats=beats, filtros=filtros, paginacion=paginacion,
         generos=GENEROS, tonalidades=TONALIDADES, moods=MOODS,
     )
 
 
-@bp.get("/beat/<int:beat_id>")
+@bp.get("/beat/<id:beat_id>")
 def ficha(beat_id):
     beat = _beat_visible(beat_id)
     return render_template("beat.html", beat=beat, licencias=licencias_de(beat_id))
 
 
-@bp.get("/preview/<int:beat_id>")
+@bp.get("/preview/<id:beat_id>")
 def preview(beat_id):
     beat = _beat_visible(beat_id)
     ruta = obtener_almacenamiento().ruta(beat["archivo_preview"])

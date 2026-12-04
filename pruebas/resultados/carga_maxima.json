@@ -1,0 +1,29 @@
+[
+  {
+    "usuarios": 100,
+    "peticiones": 500,
+    "errores": 0,
+    "error_pct": 0.0,
+    "media_ms": 352.2,
+    "p95_ms": 447.5,
+    "req_s": 221.9
+  },
+  {
+    "usuarios": 200,
+    "peticiones": 1000,
+    "errores": 0,
+    "error_pct": 0.0,
+    "media_ms": 585.8,
+    "p95_ms": 1548.7,
+    "req_s": 237.7
+  },
+  {
+    "usuarios": 300,
+    "peticiones": 1500,
+    "errores": 0,
+    "error_pct": 0.0,
+    "media_ms": 1154.5,
+    "p95_ms": 3361.0,
+    "req_s": 169.2
+  }
+]

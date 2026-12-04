@@ -1,0 +1,58 @@
+[
+  {
+    "hu": "HU01",
+    "criterio": "Filtrar por trap, 140 BPM y La menor muestra solo beats que cumplen los tres filtros",
+    "estado": "APROBADA",
+    "detalle": "1 beat(s) mostrados, todos cumplen los filtros",
+    "observacion": ""
+  },
+  {
+    "hu": "HU02",
+    "criterio": "El audio del preview comienza en menos de 2 s",
+    "estado": "APROBADA",
+    "detalle": "Primer bloque de audio (64 KB) entregado en 2 ms con respuesta parcial 206",
+    "observacion": ""
+  },
+  {
+    "hu": "HU03",
+    "criterio": "La ficha muestra precio, formato, límite de reproducciones, monetización en YouTube y Spotify",
+    "estado": "APROBADA",
+    "detalle": "La tabla muestra todos los datos",
+    "observacion": ""
+  },
+  {
+    "hu": "HU04",
+    "criterio": "Con pago aprobado la orden queda Pagada y se ve la confirmación",
+    "estado": "APROBADA CON OBSERVACIÓN",
+    "detalle": "Orden N.° 1 en estado PAGADA y pantalla de confirmación",
+    "observacion": "Solo está disponible la pasarela tipo Webpay (simulada); Mercado Pago queda para la siguiente etapa."
+  },
+  {
+    "hu": "HU05",
+    "criterio": "En menos de 1 minuto llega un correo con el contrato PDF y los enlaces",
+    "estado": "APROBADA",
+    "detalle": "Correo enviado al instante con enlaces y contrato PDF adjunto",
+    "observacion": ""
+  },
+  {
+    "hu": "HU06",
+    "criterio": "Al subir un WAV, el beat aparece en el catálogo con su preview en menos de 5 minutos",
+    "estado": "APROBADA",
+    "detalle": "WAV de 3 min (32 MB) publicado con preview en 3.3 s",
+    "observacion": ""
+  },
+  {
+    "hu": "HU07",
+    "criterio": "Al pagar una exclusiva, el beat pasa a Vendido exclusivo y desaparece del catálogo",
+    "estado": "APROBADA",
+    "detalle": "Estado del beat: VENDIDO_EXCLUSIVO; la ficha responde 404 y ya no aparece en el catálogo",
+    "observacion": ""
+  },
+  {
+    "hu": "HU08",
+    "criterio": "Al elegir un rango de fechas se ve el total vendido, el número de licencias y el ranking de beats",
+    "estado": "APROBADA",
+    "detalle": "El panel filtra por rango de fechas y muestra total, licencias y ranking",
+    "observacion": ""
+  }
+]

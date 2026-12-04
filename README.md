@@ -71,17 +71,32 @@ Estas cuentas son solo para la demo local; el comando `cargar-demo` se niega a e
 4. **Panel del productor:** ventas por beat y licencia, exportar CSV, auditoría (intentos fallidos,
    descargas, pagos) y correos enviados.
 5. **Seguridad:** equivocarse 5 veces en el login y mostrar el bloqueo; intentar entrar a `/panel/` como
-   artista (403); ejecutar `pytest -q` (41 pruebas).
+   artista (403); ejecutar `pytest -q` (109 pruebas).
 
-## Pruebas automatizadas
+## Pruebas (EV4)
+
+| Tipo | Cómo se ejecuta | Resultado |
+|---|---|---|
+| Unitarias, integración, seguridad y regresión | `pytest -q` | 109 pruebas aprobadas |
+| Cobertura | `python pruebas/cobertura.py` | 82,5 % del paquete `app/` |
+| Fuzzing de seguridad (7.100 entradas maliciosas) | `python pruebas/fuzzing.py despues` | 0 errores 500 |
+| Aceptación de las historias HU01 a HU08 | `python pruebas/aceptacion.py despues` | 8 de 8 aprobadas |
+| Rendimiento con 10.000 y 100.000 beats ficticios | `python pruebas/rendimiento.py despues` | Catálogo en 27 ms con 100.000 beats |
+| Carga máxima (usuarios concurrentes) | `python pruebas/carga_maxima.py` | 200 usuarios sin errores |
+
+Los resultados de cada ejecución quedan en `pruebas/resultados/` (antes y después de las correcciones) y los
+reportes en `pruebas/reportes/` (salida de pytest, reporte JUnit XML y cobertura). `pruebas/datos_prueba.sql`
+contiene un conjunto pequeño de datos ficticios para cargar en una base vacía.
+
+GitHub Actions ejecuta en cada push las pruebas, el fuzzing, la aceptación y la auditoría de dependencias,
+y guarda los reportes como artefacto.
+
+### Mantenimiento (ISO/IEC 27001)
 
 ```bash
-pytest -q
+flask --app app respaldar            # respaldo verificado de la base de datos (control 8.13)
+flask --app app purgar-auditoria     # borra eventos de auditoría de más de 365 días (control 8.10)
 ```
-
-Cubren el flujo de compra completo, el pago rechazado, el monto manipulado, la doble venta de una
-exclusiva, el límite y vencimiento de descargas, el control de acceso, CSRF, inyección SQL, XSS,
-política de contraseñas, bloqueo de cuenta y cabeceras de seguridad. Ver `docs/SEGURIDAD.md`.
 
 ## Desplegar en la nube (Render)
 

@@ -94,7 +94,7 @@ def _orden_del_usuario(orden_id):
     return orden
 
 
-@bp.get("/orden/<int:orden_id>")
+@bp.get("/orden/<id:orden_id>")
 @login_requerido
 def ver_orden(orden_id):
     orden = _orden_del_usuario(orden_id)
@@ -105,27 +105,47 @@ def ver_orden(orden_id):
     return render_template("orden.html", orden=orden, detalles=detalles)
 
 
+CONSULTA_MIS_COMPRAS = """
+    SELECT d.*, o.pagada_en, b.titulo, t.nombre AS licencia,
+           e.expira_en, e.descargas, e.max_descargas,
+           (SELECT COUNT(*) FROM enlaces_descarga x WHERE x.detalle_id = d.id) AS n_enlaces
+    FROM detalle_orden d
+    JOIN ordenes o ON o.id = d.orden_id
+    JOIN beats b ON b.id = d.beat_id
+    JOIN tipos_licencia t ON t.codigo = d.tipo
+    LEFT JOIN enlaces_descarga e
+           ON e.id = (SELECT MAX(x.id) FROM enlaces_descarga x WHERE x.detalle_id = d.id)
+    WHERE o.usuario_id = ? AND o.estado = 'PAGADA'
+    ORDER BY o.id DESC, d.id
+"""
+
+
 @bp.get("/mis-compras")
 @rol_requerido("ARTISTA")
 def mis_compras():
+    """Corrección DEF-05: antes se recalculaban los documentos de cada orden y se hacían varias consultas por
+    compra (N+1). Ahora solo se reintentan las órdenes con contrato o enlace pendiente y el historial se
+    obtiene con una sola consulta."""
     db = get_db()
     usuario_id = usuario_actual()["id"]
-    pagadas = db.execute(
-        "SELECT * FROM ordenes WHERE usuario_id = ? AND estado = 'PAGADA' ORDER BY id DESC", (usuario_id,)
+    pendientes = db.execute(
+        "SELECT DISTINCT d.orden_id FROM detalle_orden d JOIN ordenes o ON o.id = d.orden_id "
+        "WHERE o.usuario_id = ? AND o.estado = 'PAGADA' AND (d.contrato_archivo IS NULL OR NOT EXISTS "
+        "(SELECT 1 FROM enlaces_descarga e WHERE e.detalle_id = d.id))", (usuario_id,),
     ).fetchall()
+    for fila in pendientes:
+        emitir_documentos(fila["orden_id"])  # reintenta solo lo que quedó pendiente
     compras = []
-    for orden in pagadas:
-        emitir_documentos(orden["id"])  # reintenta si algún contrato quedó pendiente
-        for detalle in db.execute(
-            "SELECT d.*, b.titulo, t.nombre AS licencia FROM detalle_orden d JOIN beats b ON b.id = d.beat_id "
-            "JOIN tipos_licencia t ON t.codigo = d.tipo WHERE d.orden_id = ?", (orden["id"],),
-        ):
-            enlace = entregas.enlace_vigente(detalle["id"])
-            compras.append({
-                "orden": orden, "detalle": detalle, "enlace": enlace,
-                "estado": entregas.estado_enlace(enlace),
-                "puede_renovar": entregas.cantidad_enlaces(detalle["id"]) <= entregas.MAX_RENOVACIONES,
-            })
+    for detalle in db.execute(CONSULTA_MIS_COMPRAS, (usuario_id,)):
+        enlace = None
+        if detalle["expira_en"]:
+            enlace = {"expira_en": detalle["expira_en"], "descargas": detalle["descargas"],
+                      "max_descargas": detalle["max_descargas"]}
+        compras.append({
+            "orden": {"id": detalle["orden_id"], "pagada_en": detalle["pagada_en"]},
+            "detalle": detalle, "enlace": enlace, "estado": entregas.estado_enlace(enlace),
+            "puede_renovar": detalle["n_enlaces"] <= entregas.MAX_RENOVACIONES,
+        })
     otras = db.execute(
         "SELECT * FROM ordenes WHERE usuario_id = ? AND estado != 'PAGADA' ORDER BY id DESC LIMIT 10", (usuario_id,)
     ).fetchall()
@@ -139,7 +159,7 @@ def _entregar(detalle):
     return send_file(paquete, mimetype="application/zip", as_attachment=True, download_name=nombre)
 
 
-@bp.post("/mis-compras/<int:detalle_id>/descargar")
+@bp.post("/mis-compras/<id:detalle_id>/descargar")
 @rol_requerido("ARTISTA")
 @limitar(maximo=20, ventana_segundos=600)
 def descargar(detalle_id):
@@ -153,7 +173,7 @@ def descargar(detalle_id):
     return _entregar(detalle)
 
 
-@bp.post("/mis-compras/<int:detalle_id>/renovar")
+@bp.post("/mis-compras/<id:detalle_id>/renovar")
 @rol_requerido("ARTISTA")
 def renovar(detalle_id):
     try:

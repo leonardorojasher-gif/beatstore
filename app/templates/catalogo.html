@@ -35,7 +35,7 @@
   </form>
 
   <section>
-    <p class="contador">{{ beats|length }} beat{{ '' if beats|length == 1 else 's' }} disponible{{ '' if beats|length == 1 else 's' }}</p>
+    <p class="contador">{{ paginacion.total }} beat{{ '' if paginacion.total == 1 else 's' }} disponible{{ '' if paginacion.total == 1 else 's' }}{% if paginacion.paginas > 1 %} · página {{ paginacion.pagina }} de {{ paginacion.paginas }}{% endif %}</p>
     {% if not beats %}
       <div class="tarjeta vacio">No hay beats con esos filtros. <a href="{{ url_for('publico.catalogo') }}">Limpiar filtros</a></div>
     {% endif %}
@@ -53,6 +53,13 @@
       </article>
       {% endfor %}
     </div>
+    {% if paginacion.paginas > 1 %}
+    <nav class="paginacion" aria-label="Páginas del catálogo">
+      {% if paginacion.pagina > 1 %}<a class="boton chico secundario" href="{{ url_for('publico.catalogo', pagina=paginacion.pagina - 1, **filtros) }}">← Anterior</a>{% endif %}
+      <span>Página {{ paginacion.pagina }} de {{ paginacion.paginas }}</span>
+      {% if paginacion.pagina < paginacion.paginas %}<a class="boton chico secundario" href="{{ url_for('publico.catalogo', pagina=paginacion.pagina + 1, **filtros) }}">Siguiente →</a>{% endif %}
+    </nav>
+    {% endif %}
   </section>
 </div>
 {% endblock %}

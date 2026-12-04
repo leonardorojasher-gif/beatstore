@@ -18,7 +18,7 @@
 <h2>Elige tu licencia</h2>
 <div class="tabla-envoltura">
 <table class="tabla licencias">
-  <thead><tr><th>Licencia</th><th>Archivos</th><th>Reproducciones</th><th>Monetización</th><th>Precio</th><th></th></tr></thead>
+  <thead><tr><th>Licencia</th><th>Archivos</th><th>Reproducciones</th><th>Monetización</th><th>Spotify y plataformas</th><th>Precio</th><th></th></tr></thead>
   <tbody>
   {% for l in licencias %}
     <tr {% if l.es_exclusiva %}class="destacada"{% endif %}>
@@ -26,6 +26,7 @@
       <td>{{ l.archivos }}</td>
       <td>{{ l.limite_reproducciones }}</td>
       <td>{{ l.monetizacion }}</td>
+      <td>{{ l.plataformas }}</td>
       <td class="precio">{{ l.precio|clp }}</td>
       <td>
         {% if beat.estado == 'PUBLICADO' and (not usuario or usuario.rol == 'ARTISTA') %}

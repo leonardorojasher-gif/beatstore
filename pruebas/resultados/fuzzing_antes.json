@@ -1,0 +1,21 @@
+{
+  "etiqueta": "antes",
+  "casos": 7100,
+  "errores_5xx": 536,
+  "rutas_con_error": [
+    "/beat/{}",
+    "/mis-compras/{}/descargar",
+    "/mis-compras/{}/renovar",
+    "/orden/{}",
+    "/panel/beats/{}",
+    "/preview/{}"
+  ],
+  "ejemplos": {
+    "/beat/{}": "99999999999999999999999999",
+    "/preview/{}": "9999999999999999999999999999999",
+    "/orden/{}": "999999999999999999999",
+    "/mis-compras/{}/renovar": "999999999999999999999999",
+    "/mis-compras/{}/descargar": "99999999999999999999999",
+    "/panel/beats/{}": "9999999999999999999999"
+  }
+}

@@ -15,9 +15,19 @@ class ErrorCatalogo(Exception):
     pass
 
 
+POR_PAGINA = 24
+PRECIO_DESDE = ("(SELECT MIN(lb.precio) FROM licencias_beat lb "
+                "WHERE lb.beat_id = b.id AND lb.activa = 1)")
+
+
 def buscar_beats(args):
-    """Arma la consulta solo con filtros de una lista blanca y parámetros (?)."""
-    condiciones = ["b.estado = 'PUBLICADO'"]
+    """Arma la consulta solo con filtros de una lista blanca y parámetros (?).
+
+    Corrección DEF-03: el catálogo se entrega paginado (24 beats por página) y se apoya en índices.
+    Antes cargaba todos los beats en una sola página (51 MB de HTML con 100.000 beats).
+    """
+    condiciones = ["b.estado = 'PUBLICADO'",
+                   "EXISTS (SELECT 1 FROM licencias_beat lb WHERE lb.beat_id = b.id AND lb.activa = 1)"]
     parametros = []
     filtros = {}
 
@@ -53,24 +63,28 @@ def buscar_beats(args):
         parametros.append(f"%{escapado}%")
         filtros["q"] = texto
     precio_max = entero_en_rango(args.get("precio_max"), 1000, 10_000_000)
-    having = ""
     if precio_max is not None:
-        having = "HAVING desde <= ?"
+        condiciones.append(f"{PRECIO_DESDE} <= ?")
+        parametros.append(precio_max)
         filtros["precio_max"] = precio_max
 
-    sql = (
-        "SELECT b.*, MIN(lb.precio) AS desde FROM beats b "
-        "JOIN licencias_beat lb ON lb.beat_id = b.id AND lb.activa = 1 "
-        f"WHERE {' AND '.join(condiciones)} GROUP BY b.id {having} ORDER BY b.creado_en DESC, b.id DESC"
-    )
-    if precio_max is not None:
-        parametros.append(precio_max)
-    return get_db().execute(sql, parametros).fetchall(), filtros
+    where = " AND ".join(condiciones)
+    db = get_db()
+    total = db.execute(f"SELECT COUNT(*) FROM beats b WHERE {where}", parametros).fetchone()[0]
+    paginas = max(1, -(-total // POR_PAGINA))
+    pagina = min(entero_en_rango(args.get("pagina"), 1, 1_000_000) or 1, paginas)
+    beats = db.execute(
+        f"SELECT b.*, {PRECIO_DESDE} AS desde FROM beats b WHERE {where} "
+        "ORDER BY b.creado_en DESC, b.id DESC LIMIT ? OFFSET ?",
+        [*parametros, POR_PAGINA, (pagina - 1) * POR_PAGINA],
+    ).fetchall()
+    paginacion = {"pagina": pagina, "paginas": paginas, "total": total}
+    return beats, filtros, paginacion
 
 
 def licencias_de(beat_id, solo_activas=True):
     sql = (
-        "SELECT lb.*, t.nombre, t.archivos, t.limite_reproducciones, t.monetizacion, t.es_exclusiva "
+        "SELECT lb.*, t.nombre, t.archivos, t.limite_reproducciones, t.monetizacion, t.plataformas, t.es_exclusiva "
         "FROM licencias_beat lb JOIN tipos_licencia t ON t.codigo = lb.tipo WHERE lb.beat_id = ? "
     )
     if solo_activas:

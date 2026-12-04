@@ -1,0 +1,29 @@
+........................................................................ [ 66%]
+.....................................                                    [100%]
+109 passed in 17.93s
+
+Cobertura de líneas (paquete app/)
+Archivo                                        Líneas Cubiertas      %
+app/__init__.py                                   111        94   84.7
+app/config.py                                      42        41   97.6
+app/db.py                                          52        50   96.2
+app/demo.py                                       129        25   19.4
+app/mantenimiento.py                               26        24   92.3
+app/rutas/__init__.py                               1         1  100.0
+app/rutas/admin.py                                167       122   73.1
+app/rutas/auth.py                                 114        95   83.3
+app/rutas/compra.py                               157       125   79.6
+app/rutas/publico.py                               46        42   91.3
+app/rutas/sandbox.py                               26        22   84.6
+app/seguridad.py                                  148       144   97.3
+app/servicios/__init__.py                           1         1  100.0
+app/servicios/almacenamiento.py                    42        42  100.0
+app/servicios/audio.py                             46        40   87.0
+app/servicios/catalogo.py                         141       121   85.8
+app/servicios/compras.py                          159       150   94.3
+app/servicios/entregas.py                         109       105   96.3
+app/servicios/licencias.py                         56        56  100.0
+app/servicios/notificaciones.py                    45        27   60.0
+app/servicios/pagos.py                             51        48   94.1
+app/utilidades.py                                  12        12  100.0
+TOTAL                                            1681      1387   82.5

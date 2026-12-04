@@ -1,0 +1,130 @@
+{
+  "etiqueta": "antes",
+  "volumen": [
+    {
+      "beats": 10000,
+      "carga_s": 0.2,
+      "mediciones": [
+        {
+          "url": "/",
+          "media_ms": 240.5,
+          "p95_ms": 259.1,
+          "tam_kb": 5102.7,
+          "n": 10
+        },
+        {
+          "url": "/?genero=Trap&bpm_min=130&bpm_max=150",
+          "media_ms": 11.4,
+          "p95_ms": 15.5,
+          "tam_kb": 190.3,
+          "n": 10
+        },
+        {
+          "url": "/?q=noche",
+          "media_ms": 22.2,
+          "p95_ms": 22.9,
+          "tam_kb": 453.6,
+          "n": 10
+        },
+        {
+          "url": "/beat/5000",
+          "media_ms": 1.3,
+          "p95_ms": 1.3,
+          "tam_kb": 4.0,
+          "n": 30
+        },
+        {
+          "url": "/panel/",
+          "media_ms": 52.6,
+          "p95_ms": 64.6,
+          "tam_kb": 701.5,
+          "n": 10
+        },
+        {
+          "url": "/mis-compras",
+          "media_ms": 75.1,
+          "p95_ms": 146.7,
+          "tam_kb": 108.2,
+          "n": 10
+        }
+      ]
+    },
+    {
+      "beats": 100000,
+      "carga_s": 510.8,
+      "mediciones": [
+        {
+          "url": "/",
+          "media_ms": 2979.9,
+          "p95_ms": 3073.7,
+          "tam_kb": 51292.3,
+          "n": 3
+        },
+        {
+          "url": "/?genero=Trap&bpm_min=130&bpm_max=150",
+          "media_ms": 106.4,
+          "p95_ms": 110.3,
+          "tam_kb": 1950.2,
+          "n": 3
+        },
+        {
+          "url": "/?q=noche",
+          "media_ms": 243.5,
+          "p95_ms": 262.0,
+          "tam_kb": 4528.2,
+          "n": 3
+        },
+        {
+          "url": "/beat/50000",
+          "media_ms": 1.8,
+          "p95_ms": 7.1,
+          "tam_kb": 4.0,
+          "n": 9
+        },
+        {
+          "url": "/panel/",
+          "media_ms": 547.1,
+          "p95_ms": 570.4,
+          "tam_kb": 6808.3,
+          "n": 3
+        },
+        {
+          "url": "/mis-compras",
+          "media_ms": 132.0,
+          "p95_ms": 226.0,
+          "tam_kb": 109.2,
+          "n": 3
+        }
+      ]
+    }
+  ],
+  "estres": [
+    {
+      "usuarios": 10,
+      "peticiones": 50,
+      "errores": 0,
+      "error_pct": 0.0,
+      "media_ms": 2425.7,
+      "p95_ms": 3310.0,
+      "req_s": 3.7
+    },
+    {
+      "usuarios": 50,
+      "peticiones": 250,
+      "errores": 6,
+      "error_pct": 2.4,
+      "media_ms": 15267.1,
+      "p95_ms": 25684.8,
+      "req_s": 2.7
+    },
+    {
+      "usuarios": 100,
+      "peticiones": 500,
+      "errores": 465,
+      "error_pct": 93.0,
+      "media_ms": 16662.1,
+      "p95_ms": 27893.6,
+      "req_s": 0.2
+    }
+  ]
+}

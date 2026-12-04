@@ -11,11 +11,19 @@ import uuid
 from flask import Flask, render_template, request, session
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.routing import IntegerConverter
 
 from . import db
 from .config import Config
 from .seguridad import aplicar_cabeceras, csrf_token, usuario_actual, verificar_csrf
 from .utilidades import clp, fecha_local
+
+
+class ConvertidorId(IntegerConverter):
+    """Entero positivo acotado para IDs de la base de datos (fuera de rango responde 404)."""
+
+    def __init__(self, url_map):
+        super().__init__(url_map, min=1, max=2_147_483_647)
 
 
 def create_app(config_obj=Config):
@@ -28,6 +36,10 @@ def create_app(config_obj=Config):
     if app.config["APP_ENV"] == "production":
         # Detrás del balanceador de la nube: confiar solo en el primer proxy
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+    # Los identificadores en las URL solo aceptan enteros de 1 a 2.147.483.647.
+    # Corrección DEF-01: un ID gigante provocaba OverflowError en SQLite (error 500).
+    app.url_map.converters["id"] = ConvertidorId
 
     db.init_app(app)
     app.config["STORAGE_DIR"].mkdir(parents=True, exist_ok=True)
@@ -122,6 +134,22 @@ def _registrar_comandos(app):
         """Crea la cuenta del productor (administrador de la tienda)."""
         crear_usuario(nombre, email, password, "PRODUCTOR")
         click.echo("Cuenta de productor creada.")
+
+    @app.cli.command("respaldar")
+    @click.option("--destino", default=None, help="Carpeta donde guardar el respaldo.")
+    def respaldar_cmd(destino):
+        """Crea un respaldo verificado de la base de datos (ISO/IEC 27001, control 8.13)."""
+        from .mantenimiento import respaldar_bd
+
+        click.echo(f"Respaldo creado y verificado: {respaldar_bd(destino)}")
+
+    @app.cli.command("purgar-auditoria")
+    @click.option("--dias", default=365, type=click.IntRange(30, 3650), help="Días de retención.")
+    def purgar_cmd(dias):
+        """Elimina eventos de auditoría más antiguos que el plazo de retención (control 8.10)."""
+        from .mantenimiento import purgar_auditoria
+
+        click.echo(f"Eventos eliminados: {purgar_auditoria(dias)}")
 
     @app.cli.command("cargar-demo")
     @click.option("--forzar", is_flag=True, help="Permite cargar la demo en producción.")

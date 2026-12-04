@@ -8,6 +8,7 @@ import hmac
 import re
 import secrets
 import threading
+import unicodedata
 import time
 from collections import defaultdict, deque
 from functools import wraps
@@ -58,9 +59,13 @@ def entero_en_rango(valor, minimo, maximo):
 
 
 def texto_limpio(valor, maximo):
-    valor = (valor or "").strip()
-    valor = re.sub(r"[\x00-\x1f\x7f]", "", valor)
-    return valor[:maximo]
+    """Quita caracteres de control y de formato Unicode (categorías Cc y Cf).
+
+    Corrección DEF-02: los caracteres invisibles como U+202E (inversión de texto) o U+200B
+    (espacio de ancho cero) permitían disfrazar títulos y nombres (CWE-451).
+    """
+    valor = "".join(c for c in (valor or "") if unicodedata.category(c) not in ("Cc", "Cf"))
+    return valor.strip()[:maximo]
 
 
 def celda_csv_segura(valor):

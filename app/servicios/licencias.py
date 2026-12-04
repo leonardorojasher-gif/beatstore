@@ -43,6 +43,7 @@ def generar_contrato(productor, comprador, beat, licencia, precio, orden_id):
         ["Archivos entregados", licencia["archivos"]],
         ["Límite de reproducciones", licencia["limite_reproducciones"]],
         ["Monetización", licencia["monetizacion"]],
+        ["Spotify y plataformas", licencia["plataformas"]],
         ["Precio pagado", f"${precio:,.0f} CLP".replace(",", ".")],
         ["Fecha", datetime.now().strftime("%d-%m-%Y %H:%M")],
     ]

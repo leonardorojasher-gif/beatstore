@@ -55,10 +55,36 @@ class transaccion:
         return False
 
 
+TIPOS_LICENCIA = [
+    # codigo, nombre, archivos, reproducciones, monetización, plataformas, exclusiva, orden
+    ("BASICA", "Básica", "MP3 sin tag", "50.000 reproducciones", "No monetiza en YouTube",
+     "Sí, hasta el límite de reproducciones", 0, 1),
+    ("PREMIUM", "Premium", "WAV sin tag", "500.000 reproducciones", "Monetiza en YouTube",
+     "Sí, hasta el límite de reproducciones", 0, 2),
+    ("STEMS", "Stems", "WAV y pistas separadas (stems)", "Ilimitadas", "Monetiza en YouTube", "Sí, sin límite", 0, 3),
+    ("EXCLUSIVA", "Exclusiva", "WAV, stems y derechos exclusivos", "Ilimitadas", "Monetiza en YouTube",
+     "Sí, sin límite", 1, 4),
+]
+
+
+def _columnas(db, tabla):
+    return {fila[1] for fila in db.execute(f"PRAGMA table_info({tabla})")}
+
+
 def init_db():
     db = get_db()
     esquema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
     db.executescript(esquema)
+    # Migraciones de bases creadas con versiones anteriores del prototipo
+    if "plataformas" not in _columnas(db, "tipos_licencia"):
+        db.execute("ALTER TABLE tipos_licencia ADD COLUMN plataformas TEXT NOT NULL DEFAULT ''")
+    if "adjuntos" not in _columnas(db, "correos"):
+        db.execute("ALTER TABLE correos ADD COLUMN adjuntos TEXT")
+    db.executemany(
+        "INSERT OR IGNORE INTO tipos_licencia (codigo, nombre, archivos, limite_reproducciones, monetizacion, "
+        "plataformas, es_exclusiva, orden) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", TIPOS_LICENCIA)
+    db.executemany("UPDATE tipos_licencia SET plataformas = ? WHERE codigo = ? AND plataformas = ''",
+                   [(t[5], t[0]) for t in TIPOS_LICENCIA])
 
 
 def init_app(app):

@@ -3,6 +3,7 @@ import csv
 import io
 import re
 import tempfile
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
@@ -22,24 +23,50 @@ def solo_productor():
     return None
 
 
-def _resumen():
+def _rango_fechas(args):
+    """Lee el rango de fechas del panel (AAAA-MM-DD). Corrección DEF-06 (HU08).
+
+    Devuelve (condición SQL, parámetros, valores válidos, error)."""
+    valores, condicion, parametros, error = {}, "", [], None
+    try:
+        desde = datetime.strptime(args["desde"], "%Y-%m-%d").date() if args.get("desde") else None
+        hasta = datetime.strptime(args["hasta"], "%Y-%m-%d").date() if args.get("hasta") else None
+    except ValueError:
+        return "", [], {}, "La fecha no es válida; se muestran todas las ventas."
+    if desde and hasta and desde > hasta:
+        return "", [], {}, "La fecha inicial es posterior a la final; se muestran todas las ventas."
+    if desde:
+        condicion += " AND o.pagada_en >= ?"
+        parametros.append(desde.isoformat())
+        valores["desde"] = desde.isoformat()
+    if hasta:
+        condicion += " AND o.pagada_en < ?"
+        parametros.append((hasta + timedelta(days=1)).isoformat())
+        valores["hasta"] = hasta.isoformat()
+    return condicion, parametros, valores, error
+
+
+def _resumen(rango, params):
     db = get_db()
+    pagadas = f"FROM ordenes o WHERE o.estado = 'PAGADA'{rango}"
+    detalles = ("FROM detalle_orden d JOIN ordenes o ON o.id = d.orden_id "
+                f"WHERE o.estado = 'PAGADA'{rango}")
     return {
-        "total": db.execute("SELECT COALESCE(SUM(total), 0) FROM ordenes WHERE estado = 'PAGADA'").fetchone()[0],
-        "ordenes": db.execute("SELECT COUNT(*) FROM ordenes WHERE estado = 'PAGADA'").fetchone()[0],
+        "total": db.execute(f"SELECT COALESCE(SUM(o.total), 0) {pagadas}", params).fetchone()[0],
+        "ordenes": db.execute(f"SELECT COUNT(*) {pagadas}", params).fetchone()[0],
+        "licencias": db.execute(f"SELECT COUNT(*) {detalles}", params).fetchone()[0],
         "publicados": db.execute("SELECT COUNT(*) FROM beats WHERE estado = 'PUBLICADO'").fetchone()[0],
         "exclusivas": db.execute("SELECT COUNT(*) FROM beats WHERE estado = 'VENDIDO_EXCLUSIVO'").fetchone()[0],
         "por_licencia": db.execute(
-            "SELECT t.nombre, COUNT(d.id) AS cantidad, COALESCE(SUM(d.precio), 0) AS monto "
-            "FROM tipos_licencia t LEFT JOIN detalle_orden d ON d.tipo = t.codigo "
-            "AND d.orden_id IN (SELECT id FROM ordenes WHERE estado = 'PAGADA') "
-            "GROUP BY t.codigo ORDER BY t.orden"
+            "SELECT t.nombre, COUNT(x.id) AS cantidad, COALESCE(SUM(x.precio), 0) AS monto FROM tipos_licencia t "
+            f"LEFT JOIN (SELECT d.id, d.tipo, d.precio {detalles}) x ON x.tipo = t.codigo "
+            "GROUP BY t.codigo ORDER BY t.orden", params,
         ).fetchall(),
+        # Corrección DEF-04: ranking de los 10 beats más vendidos (antes se listaban todos los beats)
         "por_beat": db.execute(
-            "SELECT b.titulo, b.estado, COUNT(d.id) AS cantidad, COALESCE(SUM(d.precio), 0) AS monto "
-            "FROM beats b LEFT JOIN detalle_orden d ON d.beat_id = b.id "
-            "AND d.orden_id IN (SELECT id FROM ordenes WHERE estado = 'PAGADA') "
-            "GROUP BY b.id ORDER BY monto DESC, b.titulo"
+            "SELECT b.titulo, b.estado, COUNT(d.id) AS cantidad, SUM(d.precio) AS monto "
+            "FROM detalle_orden d JOIN ordenes o ON o.id = d.orden_id JOIN beats b ON b.id = d.beat_id "
+            f"WHERE o.estado = 'PAGADA'{rango} GROUP BY b.id ORDER BY monto DESC, b.titulo LIMIT 10", params,
         ).fetchall(),
         "ultimas": db.execute(
             "SELECT o.*, u.nombre FROM ordenes o JOIN usuarios u ON u.id = o.usuario_id ORDER BY o.id DESC LIMIT 8"
@@ -49,16 +76,20 @@ def _resumen():
 
 @bp.get("/")
 def panel():
-    return render_template("admin/panel.html", r=_resumen())
+    rango, params, fechas, error = _rango_fechas(request.args)
+    if error:
+        flash(error, "aviso")
+    return render_template("admin/panel.html", r=_resumen(rango, params), fechas=fechas)
 
 
 @bp.get("/ventas.csv")
 def exportar_ventas():
+    rango, params, _fechas, _error = _rango_fechas(request.args)
     filas = get_db().execute(
         "SELECT o.id, o.pagada_en, u.nombre, u.email, b.titulo, t.nombre AS licencia, d.precio "
         "FROM detalle_orden d JOIN ordenes o ON o.id = d.orden_id JOIN usuarios u ON u.id = o.usuario_id "
         "JOIN beats b ON b.id = d.beat_id JOIN tipos_licencia t ON t.codigo = d.tipo "
-        "WHERE o.estado = 'PAGADA' ORDER BY o.id"
+        f"WHERE o.estado = 'PAGADA'{rango} ORDER BY o.id", params,
     ).fetchall()
     salida = io.StringIO()
     escritor = csv.writer(salida, delimiter=";")
@@ -68,7 +99,7 @@ def exportar_ventas():
                                                          f["titulo"], f["licencia"], f["precio"])])
     registrar_evento("EXPORTAR_VENTAS", f"filas={len(filas)}")
     return Response(
-        "﻿" + salida.getvalue(), mimetype="text/csv",
+        "\ufeff" + salida.getvalue(), mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=ventas-beatstore.csv"},
     )
 
@@ -114,7 +145,7 @@ def nuevo_beat():
     )
 
 
-@bp.route("/beats/<int:beat_id>", methods=["GET", "POST"])
+@bp.route("/beats/<id:beat_id>", methods=["GET", "POST"])
 def editar_beat(beat_id):
     db = get_db()
     beat = db.execute("SELECT * FROM beats WHERE id = ?", (beat_id,)).fetchone()
