@@ -1,0 +1,69 @@
+digraph Actividades {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.35, ranksep=0.32, pad=0.25, dpi=220, newrank=true, splines=spline];
+  node  [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#EEF3FB", color="#3B5B92", margin="0.12,0.06"];
+  edge  [fontname="Helvetica", fontsize=9, color="#333333", arrowsize=0.7];
+
+  subgraph cluster_artista {
+    label="Artista"; fontname="Helvetica-Bold"; fontsize=12; style="filled"; fillcolor="#FAFAFA"; color="#999999";
+    inicio [shape=circle, label="", style=filled, fillcolor="#222222", width=0.22, fixedsize=true];
+    a1 [label="Explorar el catálogo\ny aplicar filtros"];
+    a2 [label="Escuchar el preview\ny elegir la licencia"];
+    d1 [shape=diamond, label="¿Sesión\niniciada?", fillcolor="#FFF6DC", color="#8A7A4A", fontsize=9];
+    a3 [label="Iniciar sesión\no registrarse"];
+    a4 [label="Agregar al carrito y\naceptar condiciones"];
+    a9 [label="Descargar ZIP desde\n«Mis compras»"];
+    d5 [shape=diamond, label="¿Enlace\nvigente?", fillcolor="#FFF6DC", color="#8A7A4A", fontsize=9];
+    a10 [label="Renovar enlace\n(máximo 3 veces)"];
+    fin [shape=doublecircle, label="", style=filled, fillcolor="#222222", width=0.16, fixedsize=true];
+  }
+
+  subgraph cluster_beatstore {
+    label="BeatStore"; fontname="Helvetica-Bold"; fontsize=12; style="filled"; fillcolor="#FFFDF8"; color="#B5651D";
+    b1 [label="Recalcular total con\nprecios de la BD y crear\norden PENDIENTE"];
+    b2 [label="Confirmar la transacción\ncon la pasarela"];
+    d2 [shape=diamond, label="¿Pago\naprobado?", fillcolor="#FFF6DC", color="#8A7A4A", fontsize=9];
+    d3 [shape=diamond, label="¿Monto y orden\ncoinciden?", fillcolor="#FFF6DC", color="#8A7A4A", fontsize=9];
+    d4 [shape=diamond, label="¿Beat disponible?\n(con bloqueo)", fillcolor="#FFF6DC", color="#8A7A4A", fontsize=9];
+    b3 [label="Marcar orden\nRECHAZADA"];
+    b4 [label="Anular el pago y marcar\norden ANULADA"];
+    b5 [label="Marcar orden PAGADA"];
+    fork [shape=box, style=filled, fillcolor="#222222", label="", height=0.06, width=2.0, fixedsize=true];
+    b6 [label="Generar contrato\nPDF + SHA-256"];
+    b7 [label="Crear enlace de\ndescarga (hash)"];
+    b8 [label="Retirar el beat si es\nexclusiva (misma transacción)"];
+    join [shape=box, style=filled, fillcolor="#222222", label="", height=0.06, width=2.0, fixedsize=true];
+    b9 [label="Enviar comprobante con\ncontratos y avisar al productor"];
+    finx [shape=doublecircle, label="", style=filled, fillcolor="#222222", width=0.16, fixedsize=true];
+  }
+
+  subgraph cluster_pasarela {
+    label="Pasarela de pago"; fontname="Helvetica-Bold"; fontsize=12; style="filled"; fillcolor="#F6FBF6"; color="#3C7D4A";
+    p1 [label="Cobrar con la tarjeta\ndel artista"];
+    p2 [label="Revertir el cobro"];
+  }
+
+  inicio -> a1 -> a2 -> d1;
+  d1 -> a3 [xlabel="no"];
+  a3 -> a4;
+  d1 -> a4 [xlabel="sí"];
+  a4 -> b1 -> p1 -> b2 -> d2;
+  d2 -> b3 [xlabel="no"];
+  b3 -> finx;
+  d2 -> d3 [xlabel="sí"];
+  d3 -> b4 [xlabel="no"];
+  d3 -> d4 [xlabel="sí"];
+  d4 -> b4 [xlabel="no"];
+  b4 -> p2;
+  p2 -> finx;
+  d4 -> b8 [xlabel="sí"];
+  b8 -> b5;
+  b5 -> fork;
+  fork -> b6; fork -> b7;
+  b6 -> join; b7 -> join;
+  join -> b9 -> a9 -> d5;
+  d5 -> fin [xlabel="sí"];
+  d5 -> a10 [xlabel="no"];
+  a10 -> a9 [constraint=false];
+
+
+}

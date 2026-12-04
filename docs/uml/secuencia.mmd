@@ -1,0 +1,57 @@
+sequenceDiagram
+    autonumber
+    actor A as Artista
+    participant N as Navegador
+    participant R as rutas/compra.py
+    participant S as ServicioCompras
+    participant P as IPasarelaPago<br/>(Sandbox / Webpay)
+    participant DB as Base de datos
+    participant E as ServicioEntregas
+    participant C as INotificacion
+
+    A->>N: Confirma la compra (acepta condiciones)
+    N->>R: POST /checkout + token CSRF
+    R->>S: crear_orden(usuario, carrito)
+    loop cada licencia del carrito
+        S->>DB: Lee precio oficial y estado del beat
+    end
+    S->>DB: INSERT orden PENDIENTE y detalles
+    S->>P: iniciar_transaccion(orden, total, url_retorno)
+    P-->>S: token y URL de pago
+    R-->>N: 302 Redirección a la pasarela
+    A->>P: Paga con su tarjeta (fuera de BeatStore)
+    P-->>N: 302 Retorno con token_ws
+    N->>R: GET /pago/retorno?token_ws
+    R->>S: procesar_retorno(token)
+    S->>P: confirmar_transaccion(token)
+    P-->>S: ResultadoPago(aprobado, monto, orden)
+    alt Pago rechazado
+        S->>DB: Orden RECHAZADA
+    else Monto u orden no coinciden
+        S->>P: anular(token)
+        S->>DB: Orden ANULADA (pago inconsistente)
+    else Pago aprobado
+        S->>DB: BEGIN IMMEDIATE (bloqueo de escritura)
+        loop cada detalle
+            S->>DB: Verifica que el beat siga PUBLICADO
+        end
+        opt Licencia exclusiva
+            S->>DB: UPDATE beat a VENDIDO_EXCLUSIVO
+        end
+        alt Otra persona compró la exclusiva primero
+            S->>DB: ROLLBACK
+            S->>P: anular(token)
+            S->>DB: Orden ANULADA
+        else Beat disponible
+            S->>DB: Orden PAGADA y COMMIT
+            loop cada detalle
+                S->>S: Genera contrato PDF + huella SHA-256
+                S->>E: crear_enlace(detalle)
+                E->>DB: Guarda hash del token (7 días, 5 descargas)
+            end
+            S->>C: Comprobante con contratos adjuntos y enlaces
+            S->>C: Aviso de venta al productor
+        end
+    end
+    R-->>N: 302 a /orden/{id}
+    N-->>A: Muestra el resultado de la compra

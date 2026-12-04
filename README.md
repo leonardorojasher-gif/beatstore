@@ -143,5 +143,7 @@ app/
   templates/ static/   interfaz web
 tests/                 pruebas automatizadas (pytest)
 docs/SEGURIDAD.md      medidas OWASP y normativa
+docs/uml/              diagramas UML (casos de uso, clases, secuencia y actividades) con sus fuentes
+pruebas/               pruebas de rendimiento, fuzzing, aceptación, datos SQL de prueba y reportes
 Dockerfile, render.yaml, .github/   despliegue e integración continua
 ```
